@@ -313,14 +313,14 @@ void readDoor() {
   for (int i = 0; i < 3; i++) {
     d[i] = readDistanceOnce();
     if (d[i] < 0) d[i] = 999;   // no echo counts as "far away"
-    delay(10);
+    delay(60);
   }
   float m = median3(d[0], d[1], d[2]);   // the median ignores one bad reading
   distCm = (m >= 999) ? -1 : m;
 
   // Debounce: the door only changes state after the reading has been stable for a while.
   unsigned long now = millis();
-  bool rawClosed = (distCm > 1.0 && distCm < DOOR_CLOSED_MAX_CM);
+  bool rawClosed = (distCm > DOOR_CLOSED_MAX_CM);
   if (rawClosed != doorCandidate) { doorCandidate = rawClosed; doorCandidateSince = now; }
   if (doorCandidate != doorClosed && now - doorCandidateSince >= DOOR_DEBOUNCE_MS) {
     doorClosed = doorCandidate;
@@ -553,14 +553,22 @@ void setup() {
   digitalWrite(PIN_TRIG, LOW);
   pinMode(PIN_ECHO, INPUT);
   pinMode(PIN_PIR, INPUT);
+  
   pinMode(PIN_DHT_PWR, OUTPUT);
   digitalWrite(PIN_DHT_PWR, HIGH);   // the DHT20 is powered from this pin
   delay(150);                        // DHT20 needs 100 ms after power-up
+  
+  // ATECC608A power from GPIO14 (D14 rail)
+  pinMode(14, OUTPUT);
+  digitalWrite(14, HIGH);
+  // small delay to let the chip power up
+  delay(10);
 
   // I2C bus shared by the DHT20 and the ATECC608A
   Wire.begin(PIN_SDA, PIN_SCL);
   Wire.setClock(100000);             // the ATECC608A needs the slow 100 kHz bus
   Wire.setTimeOut(50);
+  
   dhtInit();
   setupChip();                       // never stops the boot: unsigned data beats no data
 

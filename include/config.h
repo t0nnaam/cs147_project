@@ -30,13 +30,13 @@ const unsigned long BACKOFF_MAX_MS    = 30000;       // ... up to 30 s
 const unsigned long MIN_VALID_EPOCH   = 1700000000UL; // clock earlier than this = NTP not synced yet
 
 // ---------------- Sensing ----------------
-const unsigned long DOOR_SAMPLE_MS = 10000;
+const unsigned long DOOR_SAMPLE_MS = 250;
 const unsigned long ENV_SAMPLE_MS  = 10000;     // temperature / humidity
 const unsigned long PIR_WARMUP_MS  = 60000;    // ignore the PIR while it warms up
 
 // Door counts as CLOSED when the distance is between 1 cm and this value.
 // TODO(verify): read the distance with the door open and closed, pick a value in between.
-const float DOOR_CLOSED_MAX_CM = 15.0;
+const float DOOR_CLOSED_MAX_CM = 90.0;
 const unsigned long DOOR_DEBOUNCE_MS = 1000;
 
 const unsigned long MOTION_IGNORE_AFTER_CLOSE_MS = 4000;      // door still moving / person leaving
