@@ -19,7 +19,6 @@
 #include <esp_system.h>
 #include <mbedtls/md.h>
 #include <SparkFun_ATECCX08a_Arduino_Library.h>
-#include <math.h>
 #include <time.h>
 #include "config.h"
 #include "ca_certs.h"
