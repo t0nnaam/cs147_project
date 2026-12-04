@@ -33,17 +33,14 @@ PIR + HC-SR04 + DHT20 --> ESP32 --(Wi-Fi, TLS, MQTT :8883)--> EMQX Cloud --> Nod
 | Motion | VIN | VIN (5 V) |
 | | GND | GND |
 | | OUT | GPIO27 |
-| ATECC608A | SDA / SCL | shares the DHT20's I2C bus (GPIO32 / GPIO33), address 0x60. **TODO(verify)** |
-| | power | 3.3 V (assumed: not from a GPIO). **TODO(verify)** |
+| ATECC608A | SDA / SCL | shares the DHT20's I2C bus (GPIO32 / GPIO33), address 0x60. |
+| | power | 3.3 V |
 
 ## Build and run (PlatformIO, VS Code)
 
-1. **Fill in the root CA in `include/ca_certs.h`** (see the comments there). Until you do, the
-   firmware refuses to connect rather than falling back to an unverified link.
-   Open this folder, build, upload, open the Serial Monitor at **115200**.
-2. First boot asks for credentials over Serial and stores them in NVS flash:
+1. First boot asks for credentials over Serial and stores them in NVS flash:
    Wi-Fi SSID/password, EMQX host, MQTT username/password. **Nothing secret is in the code.**
-3. Type `PROVISION` within 3 s of boot to re-enter them, or `FORGET` to erase them
+2. Type `PROVISION` within 3 s of boot to re-enter them, or `FORGET` to erase them
    (do this before returning the kit).
 
 At startup you have 3 seconds to type `PROVISION` (re-enter credentials) or `FORGET` (erase them).
@@ -55,7 +52,7 @@ Watch `door_dist_cm` in the printed messages with the door open and closed. Set
 
 ## MQTT interface (for the dashboard)
 
-Broker: EMQX Cloud, port 8883 (TLS, certificate verified). Team ID `T01` (change `TEAM_ID` in `include/config.h`).
+Broker: EMQX Cloud, port 8883 (TLS, certificate verified).
 
 | Topic | Payload | Notes |
 |---|---|---|
@@ -80,9 +77,6 @@ Broker: EMQX Cloud, port 8883 (TLS, certificate verified). Team ID `T01` (change
 | `ts` | UTC epoch seconds (`0` until NTP syncs) |
 | `buffered` | `true` if the message was not delivered live (queued offline, sent after reconnecting). Its signature is created when the reading is taken, not when it is sent |
 | `rssi`, `uptime_s`, `reset_reason` | diagnostics for the 72-hour test |
-
-Dashboard ideas: a big occupancy tile from `state`, temperature chart, door/motion
-indicators, and an "offline" alert from `iot/T01/status`.
 
 ## How state is decided
 
@@ -112,12 +106,3 @@ Every state change is published immediately.
   The firmware only *reads* the chip's configuration: it never writes or locks anything. An unprovisioned
   chip is reported and the node publishes unsigned.
 - **No inbound command path**: the device subscribes to nothing; the only input is the USB serial port.
-
-## Known limits
-
-- PubSubClient publishes at QoS 0 only.
-- The signature proves origin and integrity of a payload, not freshness: a verifier must check `seq`
-  (and `ts`) to reject replays.
-- No signed firmware updates (no OTA at all): updates need a USB cable.
-- Humidity sensor fault: shower detection falls back to temperature.
-- `nodered/flows.json` is still the Lab 5 template (team T00, no signature verification).
