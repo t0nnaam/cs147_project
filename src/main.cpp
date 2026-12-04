@@ -159,7 +159,7 @@ bool loadCredentials() {
 }
 
 void provision() {
-  Serial.println("=== Provisioning: values are saved in this board's flash, not in the code ===");
+  Serial.println("=== Credentials Provisioning: ===");
   wifiSsid = askRequired("Wi-Fi SSID:");
   wifiPass = ask("Wi-Fi password (empty for an open network):");
   mqttHost = cleanHost(askRequired("MQTT host (EMQX deployment address, no port):"));
