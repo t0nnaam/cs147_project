@@ -1,9 +1,8 @@
 #pragma once
 
-// All the numbers you might want to tune, in one place.
-// Items marked TODO(verify) depend on your wiring: check them.
+// Config parameters.
 
-#define TEAM_ID "T01"   // your team number from Canvas
+#define TEAM_ID "T01"
 
 // MQTT topics
 #define TOPIC_TELEMETRY "iot/" TEAM_ID "/telemetry"       // JSON payload
