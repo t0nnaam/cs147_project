@@ -39,7 +39,7 @@ bool caReady = false;            // false while ca_certs.h still holds the place
 
 // Occupancy
 enum State { VACANT, OCCUPIED, UNCERTAIN, SHOWERING };
-const char* STATE_NAMES[] = {"vacant", "occupied", "uncertain", "showering"};
+const char* STATE_NAMES[] = {"vacant", "occupied", "uncertain", "showering"};  // TODO showering?
 State state = VACANT;
 bool stateChanged = false;       // set when the state changes, so loop() publishes at once
 
