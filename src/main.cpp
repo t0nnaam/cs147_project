@@ -162,7 +162,7 @@ void provision() {
   Serial.println("=== Credentials Provisioning: ===");
   wifiSsid = askRequired("Wi-Fi SSID:");
   wifiPass = ask("Wi-Fi password (empty for an open network):");
-  mqttHost = cleanHost(askRequired("MQTT host (EMQX deployment address, no port):"));
+  mqttHost = cleanHost(askRequired("MQTT host (EMQX address):"));
   mqttUser = askRequired("MQTT username:");
   mqttPass = ask("MQTT password:");
 
