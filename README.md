@@ -34,11 +34,11 @@ PIR + HC-SR04 + DHT20 --> ESP32 --(Wi-Fi, TLS, MQTT :8883)--> EMQX Cloud --> Nod
 | | GND | GND |
 | | OUT | GPIO27 |
 | ATECC608A | SDA / SCL | shares the DHT20's I2C bus (GPIO32 / GPIO33), address 0x60. **TODO(verify)** |
-| | power | 3.3 V. If you power it from GPIO14 instead, set `ATECC_POWERED_BY_GPIO = true` in `include/config.h` |
+| | power | 3.3 V (assumed: not from a GPIO). **TODO(verify)** |
 
 ## Build and run (PlatformIO, VS Code)
 
-1. **Fill in the root CA(s) in `include/ca_certs.h`** (see the comments there). Until you do, the
+1. **Fill in the root CA in `include/ca_certs.h`** (see the comments there). Until you do, the
    firmware refuses to connect rather than falling back to an unverified link.
    Open this folder, build, upload, open the Serial Monitor at **115200**.
 2. First boot asks for credentials over Serial and stores them in NVS flash:
@@ -46,13 +46,11 @@ PIR + HC-SR04 + DHT20 --> ESP32 --(Wi-Fi, TLS, MQTT :8883)--> EMQX Cloud --> Nod
 3. Type `PROVISION` within 3 s of boot to re-enter them, or `FORGET` to erase them
    (do this before returning the kit).
 
-Serial commands while running: `HELP`, `STATUS`, `PUB` (publish now), `SENSORS`
-(print current readings), `DEBUG` (toggle a reading every 2 s), `PUBKEY` (device public key),
-`CA WRONG` / `CA GOOD` (Security Review demo: the TLS handshake must fail with the wrong CA),
-`PROVISION`, `FORGET`.
+At startup you have 3 seconds to type `PROVISION` (re-enter credentials) or `FORGET` (erase them).
+There are no other serial commands: the Serial Monitor just shows each message as it is sent.
 
 ### Calibrate the door
-Type `DEBUG` and watch `dist=` with the door open and closed. Set
+Watch `door_dist_cm` in the printed messages with the door open and closed. Set
 `DOOR_CLOSED_MAX_CM` in `include/config.h` between the two readings.
 
 ## MQTT interface (for the dashboard)
@@ -108,12 +106,12 @@ Every state change is published immediately.
 ## Security
 
 - **TLS with a verified broker**: `setCACert()` checks the chain up to the root in `ca_certs.h` and that
-  the certificate name matches the MQTT host. There is no `setInsecure()` path.
+  the certificate name matches the MQTT host. There is no `setInsecure()` path, and the firmware won't connect while `ca_certs.h` holds the placeholder.
 - **Credentials** only in NVS flash, typed over Serial. Nothing secret in the repository.
 - **Signed readings**: the ATECC608A signs each payload (SHA-256 + ECDSA P-256, key never leaves the chip).
   The firmware only *reads* the chip's configuration: it never writes or locks anything. An unprovisioned
   chip is reported and the node publishes unsigned.
-- **No inbound command path**: the device subscribes to nothing. The serial console needs physical access.
+- **No inbound command path**: the device subscribes to nothing; the only input is the USB serial port.
 
 ## Known limits
 
