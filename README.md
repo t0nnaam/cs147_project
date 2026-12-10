@@ -1,9 +1,9 @@
 # RestRoomates
 
-Bathroom occupancy node for shared housing. An ESP32 senses whether the bathroom is
-free (door position, motion, shower activity) and publishes it over **Wi-Fi + MQTT/TLS**
-to a **EMQX Cloud** broker, where a **Node-RED** dashboard shows it. Same architecture
-as Lab 5, with different sensors.
+Bathroom occupancy sensor for roommates. An ESP32 system senses whether the
+bathroom is free (door position, motion, temperature, humidity) and publishes
+it over **Wi-Fi + MQTT/TLS** to a **EMQX Cloud** broker, where a **Node-RED**
+dashboard shows it. Similar architecture to Lab 6.
 
 ```
 PIR + HC-SR04 + DHT20 --> ESP32 --(Wi-Fi, TLS, MQTT :8883)--> EMQX Cloud --> Node-RED dashboard
@@ -40,8 +40,7 @@ PIR + HC-SR04 + DHT20 --> ESP32 --(Wi-Fi, TLS, MQTT :8883)--> EMQX Cloud --> Nod
 
 1. First boot asks for credentials over Serial and stores them in NVS flash:
    Wi-Fi SSID/password, EMQX host, MQTT username/password. **Nothing secret is in the code.**
-2. Type `PROVISION` within 3 s of boot to re-enter them, or `FORGET` to erase them
-   (do this before returning the kit).
+2. Type `PROVISION` within 3 s of boot to re-enter them, or `FORGET` to erase them.
 
 At startup you have 3 seconds to type `PROVISION` (re-enter credentials) or `FORGET` (erase them).
 There are no other serial commands: the Serial Monitor just shows each message as it is sent.
@@ -63,7 +62,7 @@ Broker: EMQX Cloud, port 8883 (TLS, certificate verified).
 
 ```json
 {"seq":42,"ts":1731456000,"state":"occupied","door_closed":true,"door_dist_cm":4.8,
- "motion":true,"motion_recent_s":3,"temp_c":24.60,"humidity_pct":null,
+ "motion":true,"motion_recent_s":3,"temp_c":24.60,"humidity_pct":21.30,
  "rssi":-58,"uptime_s":420,"reset_reason":"poweron","buffered":false}
 ```
 
@@ -72,7 +71,7 @@ Broker: EMQX Cloud, port 8883 (TLS, certificate verified).
 | `state` | `vacant`, `occupied`, `uncertain` (door closed, no motion for 5 min), `showering` |
 | `door_closed`, `door_dist_cm` | debounced door state and raw distance (`null` = no echo) |
 | `motion`, `motion_recent_s` | PIR now; seconds since last motion (`-1` = none yet) |
-| `temp_c`, `humidity_pct` | `null` if the sensor read failed. **Humidity is currently `null`: our DHT20's humidity channel is saturated/faulty.** |
+| `temp_c`, `humidity_pct` | `null` if the sensor read failed |
 | `seq` | increments per message; gaps = lost messages |
 | `ts` | UTC epoch seconds (`0` until NTP syncs) |
 | `buffered` | `true` if the message was not delivered live (queued offline, sent after reconnecting). Its signature is created when the reading is taken, not when it is sent |
@@ -83,10 +82,9 @@ Broker: EMQX Cloud, port 8883 (TLS, certificate verified).
 - Door open -> **vacant**.
 - Door closed + humidity (or temperature, if humidity is faulty) rising over a slow baseline -> **showering**.
 - Door closed + motion seen *after* the door closed -> **occupied**.
-- Door closed + no motion for 5 minutes -> **uncertain**.
 - Door just closed and nothing seen yet -> keep the previous state.
 
-Every state change is published immediately.
+Data is published every 10 seconds.
 
 ## Reliability features (72-hour test)
 
@@ -100,7 +98,7 @@ Every state change is published immediately.
 ## Security
 
 - **TLS with a verified broker**: `setCACert()` checks the chain up to the root in `ca_certs.h` and that
-  the certificate name matches the MQTT host. There is no `setInsecure()` path, and the firmware won't connect while `ca_certs.h` holds the placeholder.
+  the certificate name matches the MQTT host. There is no `setInsecure()` path, and the firmware won't connect if `ca_certs.h` is invalid.
 - **Credentials** only in NVS flash, typed over Serial. Nothing secret in the repository.
 - **Signed readings**: the ATECC608A signs each payload (SHA-256 + ECDSA P-256, key never leaves the chip).
   The firmware only *reads* the chip's configuration: it never writes or locks anything. An unprovisioned
